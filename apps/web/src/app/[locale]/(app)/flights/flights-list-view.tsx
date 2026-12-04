@@ -18,7 +18,7 @@ import { FlightFilters } from "@/components/flight-filters";
 import { FlightTimeline, type TimelineMarker } from "./flight-timeline";
 import type { FlightLegRow, FlightListFilters } from "@/lib/flight-queries";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
-import { formatDateTimePartsInZone } from "@/lib/format-date";
+import { formatDateTimePartsInZone, isoWeekdayInZone } from "@/lib/format-date";
 
 // Locally-shaped subset of Prisma's Station type — importing the real type
 // from @tua/db (even as `import type`) risks a bundler pulling the whole
@@ -33,26 +33,6 @@ interface StationOption {
   name: string;
   city?: string | null;
   country?: string | null;
-}
-
-// Weekday names come from the message files, never from Intl: browser ICU has
-// no Turkmen weekday data and silently falls back to English, while Node ships
-// full ICU — that mismatch produced a hydration error. `en-US` short names are
-// only used as a stable key to derive the ISO day number (1 = Mon .. 7 = Sun);
-// that dataset exists in every runtime, so both sides agree.
-const ISO_WEEKDAY: Record<string, number> = {
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-  Sun: 7,
-};
-
-function isoWeekday(date: Date, timeZone: string): number {
-  const short = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(date);
-  return ISO_WEEKDAY[short] ?? 1;
 }
 
 export function FlightsListView({
@@ -134,7 +114,7 @@ export function FlightsListView({
    * Sunday in UTC. Follows the Local/UTC switch for the same reason the
    * times do. */
   function weekdayLabel(date: Date, timezone: string): string {
-    return tCommon(`weekdays.${isoWeekday(new Date(date), timezone)}` as never);
+    return tCommon(`weekdays.${isoWeekdayInZone(new Date(date), timezone)}` as never);
   }
 
   const columns: DataTableColumn<FlightLegRow>[] = [

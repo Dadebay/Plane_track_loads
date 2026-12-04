@@ -10,19 +10,12 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import type { FlightLegRow, FlightListFilters } from "@/lib/flight-queries";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
-import { formatDateTimePartsInZone } from "@/lib/format-date";
+import { formatDateTimePartsInZone, isoWeekdayInZone } from "@/lib/format-date";
 import { FlightFormModal, type AircraftOption, type EditingFlight, type StationOption } from "./flight-form-modal";
 import { withBasePath } from "@/lib/base-path";
 
 /** A flight as the edit modal needs it: whole flight, every leg. */
 export type EditableFlight = EditingFlight;
-
-const ISO_WEEKDAY: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
-
-function isoWeekday(date: Date, timeZone: string): number {
-  const short = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(date);
-  return ISO_WEEKDAY[short] ?? 1;
-}
 
 export function ScheduleView({
   canEdit,
@@ -126,7 +119,7 @@ export function ScheduleView({
     {
       key: "day",
       header: tList("day"),
-      render: (r) => tCommon(`weekdays.${isoWeekday(new Date(r.stdDep), r.fromStation.timezone)}` as never),
+      render: (r) => tCommon(`weekdays.${isoWeekdayInZone(new Date(r.stdDep), r.fromStation.timezone)}` as never),
       hideOnCard: true,
     },
     {

@@ -26,7 +26,7 @@ import {
   buildEdpSections,
   buildUldLines,
 } from "@/lib/document-layout";
-import { getLoadPlanAhmData, resolveAhmDocumentForAircraft } from "@/lib/load-plan-ahm";
+import { getLoadPlanAhmData } from "@/lib/load-plan-ahm";
 import { resolvePositions, type DraftLoadItem, type LoadPlanAhmData } from "@/lib/load-plan-calc";
 import { storeDocument } from "@/lib/document-storage";
 import { formatDateTimePartsInZone } from "@/lib/format-date";
@@ -111,7 +111,9 @@ async function computeLmcContext(
   if (currentVersion <= 1) return { lastMinuteChanges: [], underloadBeforeLmc: null };
 
   const firstPlan = await db.loadPlan.findFirst({
-    where: { legId, status: "FINALIZED" },
+    // Saving a replacement retires the previous finalized plan. It remains
+    // the LMC baseline after becoming SUPERSEDED; drafts never qualify.
+    where: { legId, status: { in: ["FINALIZED", "SUPERSEDED"] } },
     orderBy: { version: "asc" },
     include: { loadItems: true },
   });
@@ -155,6 +157,21 @@ function totalGrossWeight(draftItems: DraftLoadItem[]): string {
     .toString();
 }
 
+/** Older plans can lack a plan-level pin, but their immutable calculation
+ * records it. Never silently substitute the newest AHM for a saved plan. */
+async function recordedAhmDocumentId(
+  legId: string,
+  plan: { ahmDocumentId: string | null; version: number },
+): Promise<string | null> {
+  if (plan.ahmDocumentId) return plan.ahmDocumentId;
+  const calculation = await db.wnbCalculation.findFirst({
+    where: { legId, edition: plan.version },
+    orderBy: { calculatedAt: "desc" },
+    select: { ahmDocumentId: true },
+  });
+  return calculation?.ahmDocumentId ?? null;
+}
+
 export async function generateLir(input: z.infer<typeof generateLirSchema>): Promise<GenerateLirResult> {
   const session = await auth();
   if (!session?.user) return { ok: false, error: "unauthorized" };
@@ -189,7 +206,11 @@ export async function generateLir(input: z.infer<typeof generateLirSchema>): Pro
   const preparer = await db.user.findUnique({ where: { id: loadPlan.createdById } });
   if (!preparer) return { ok: false, error: "notFound" };
 
-  const ahmData = await getLoadPlanAhmData(leg.flight.aircraft.ahmDataRef);
+  const ahmDocumentId = await recordedAhmDocumentId(data.legId, loadPlan);
+  if (!ahmDocumentId) return { ok: false, error: "notFound" };
+  const ahmData = await getLoadPlanAhmData(
+    leg.flight.aircraft.ahmDataRef, leg.flight.aircraft.registration, ahmDocumentId,
+  );
   const draftItems = loadPlan.loadItems.map((li) => ({
     position: li.position,
     weight: li.weight.toString(),
@@ -311,8 +332,9 @@ export async function generateLoadsheet(
   if (!wnbCalculation) return { ok: false, error: "notFound" };
   const wnb = wnbCalculation.resultJson as unknown as WnbResult;
 
-  const ahmData = await getLoadPlanAhmData(leg.flight.aircraft.ahmDataRef);
-  const ahmDocument = await resolveAhmDocumentForAircraft(leg.flight.aircraft.ahmDataRef);
+  const ahmData = await getLoadPlanAhmData(
+    leg.flight.aircraft.ahmDataRef, leg.flight.aircraft.registration, wnbCalculation.ahmDocumentId,
+  );
   const draftItems = loadPlan.loadItems.map((li) => ({
     position: li.position,
     weight: li.weight.toString(),
@@ -353,8 +375,8 @@ export async function generateLoadsheet(
     cockpitCrew: loadPlan.cockpitCrew,
     courierCrew: loadPlan.courierCrew,
 
-    ahmEdition: ahmDocument.edition,
-    ahmRevision: ahmDocument.revision,
+    ahmEdition: ahmData.dowDoiBreakdown.edition,
+    ahmRevision: ahmData.dowDoiBreakdown.revision,
 
     dow: wnb.dow,
     doi: wnb.doi,
@@ -489,7 +511,9 @@ export async function generateEnv(input: z.infer<typeof generateEnvSchema>): Pro
   if (!wnbCalculation) return { ok: false, error: "notFound" };
   const wnb = wnbCalculation.resultJson as unknown as WnbResult;
 
-  const ahmData = await getLoadPlanAhmData(leg.flight.aircraft.ahmDataRef);
+  const ahmData = await getLoadPlanAhmData(
+    leg.flight.aircraft.ahmDataRef, leg.flight.aircraft.registration, wnbCalculation.ahmDocumentId,
+  );
 
   const zfwEnvelope = checkEnvelope(wnb.zfw, wnb.lizfw, "ZFW", ahmData.cgLimits.zfw);
   const towEnvelope = checkEnvelope(wnb.tow, wnb.litow, "TOW", ahmData.cgLimits.takeoff);
@@ -612,7 +636,11 @@ export async function generateEdp(input: z.infer<typeof generateEdpSchema>): Pro
   const preparer = await db.user.findUnique({ where: { id: loadPlan.createdById } });
   if (!preparer) return { ok: false, error: "notFound" };
 
-  const ahmData = await getLoadPlanAhmData(leg.flight.aircraft.ahmDataRef);
+  const ahmDocumentId = await recordedAhmDocumentId(data.legId, loadPlan);
+  if (!ahmDocumentId) return { ok: false, error: "notFound" };
+  const ahmData = await getLoadPlanAhmData(
+    leg.flight.aircraft.ahmDataRef, leg.flight.aircraft.registration, ahmDocumentId,
+  );
   const draftItems = loadPlan.loadItems.map((li) => ({
     position: li.position,
     weight: li.weight.toString(),

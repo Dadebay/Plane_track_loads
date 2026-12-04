@@ -1,4 +1,5 @@
 import { db } from "@tua/db";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { loadAhmData } from "@tua/ahm-data";
 import { hasActiveUldFilter, parseUldListFilters, queryUlds } from "@/lib/uld-queries";
 import { UldListView } from "./uld-list-view";
@@ -18,6 +19,7 @@ export default async function UldPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const filters = parseUldListFilters(sp);
   const active = hasActiveUldFilter(filters);

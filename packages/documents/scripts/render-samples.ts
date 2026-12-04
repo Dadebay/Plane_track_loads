@@ -126,6 +126,18 @@ async function main(): Promise<void> {
     ["LIR-empty-plate", renderLirPdf({ ...lir, layout: { main: [], lower: [] }, ulds: [], totalTrafficLoad: "0" })],
     ["LS", renderLoadsheetPdf(loadsheet)],
     [
+      "LS-long-header",
+      renderLoadsheetPdf({
+        ...loadsheet,
+        header: {
+          ...header,
+          flightNo: "REVIEW-LMC-1796364322428",
+          preparedBy: "Senior Load Controller With A Long Family Name",
+          approvedBy: "Approver With A Long Family Name",
+        },
+      }),
+    ],
+    [
       "LS-fuel-lmc-exceeded",
       renderLoadsheetPdf({
         ...loadsheet,

@@ -1,4 +1,5 @@
 import { db } from "@tua/db";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { diffAhmData, loadAhmData } from "@tua/ahm-data";
 import { AhmDiffView } from "./ahm-diff-view";
 import type { DiffEntry } from "@tua/ahm-data";
@@ -18,6 +19,7 @@ export default async function AhmDiffPage({
 }: {
   searchParams: Promise<{ before?: string; after?: string }>;
 }) {
+  await requireAdminPage();
   const { before, after } = await searchParams;
   const documents = await db.ahmDocument.findMany({
     orderBy: [{ aircraftType: "asc" }, { edition: "asc" }, { revision: "asc" }],

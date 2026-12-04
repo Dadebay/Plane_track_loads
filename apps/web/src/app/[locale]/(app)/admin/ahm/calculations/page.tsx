@@ -1,4 +1,5 @@
 import { db } from "@tua/db";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { AhmCalculationsView, type CalculationRow } from "./ahm-calculations-view";
 
 /**
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 
 export default async function AhmCalculationsPage() {
+  await requireAdminPage();
   const calculations = await db.wnbCalculation.findMany({
     orderBy: { calculatedAt: "desc" },
     include: {

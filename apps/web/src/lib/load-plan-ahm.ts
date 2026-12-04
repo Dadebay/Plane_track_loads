@@ -52,8 +52,13 @@ export async function getLoadPlanAhmData(
    * so existing callers keep working; the breakdown falls back to the first
    * published registration when it is not given. */
   registration?: string,
+  /** Saved documents must use the recorded revision, even after a newer
+   * AHM is published. Omitted only when preparing a new calculation. */
+  ahmDocumentId?: string | null,
 ): Promise<LoadPlanAhmData> {
-  const doc = await resolveAhmDocumentForAircraft(ahmDataRef);
+  const doc = ahmDocumentId
+    ? await db.ahmDocument.findUniqueOrThrow({ where: { id: ahmDocumentId } })
+    : await resolveAhmDocumentForAircraft(ahmDataRef);
   const ahm = loadAhmData(doc.aircraftType, doc.edition, doc.revision);
 
   return {

@@ -61,3 +61,14 @@ export function formatDateTimePartsInZone(date: Date, timeZone?: string): { date
   const [datePart, timePart] = formatDateTimeInZone(date, timeZone).split(", ");
   return { date: datePart ?? "", time: timePart ?? "" };
 }
+
+const ISO_WEEKDAY: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+
+/** Stable translation key in the station's zone. Using en-US avoids the
+ * server/browser ICU mismatch for Turkmen weekday names. Keep the option
+ * explicit: the production compiler miscompiled the nested shorthand
+ * `timeZone` in the flight and schedule table renderers. */
+export function isoWeekdayInZone(date: Date, timezone: string): number {
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: timezone }).format(date);
+  return ISO_WEEKDAY[weekday] ?? 1;
+}

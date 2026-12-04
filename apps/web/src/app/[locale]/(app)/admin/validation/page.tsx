@@ -1,4 +1,5 @@
 import { scenarios, scenarioCoverage } from "@tua/compare";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { ValidationView, type ScenarioRow, type FieldDiffRow } from "./validation-view";
 
 /**
@@ -8,6 +9,7 @@ import { ValidationView, type ScenarioRow, type FieldDiffRow } from "./validatio
  * versioned with the code in tools/compare/src/scenarios.ts.
  */
 export default async function ValidationPage() {
+  await requireAdminPage();
   const coverage = scenarioCoverage();
 
   const scenarioRows: ScenarioRow[] = scenarios.map((s) => ({

@@ -59,7 +59,7 @@ export default auth((req) => {
   const localeStripped = stripLocale(pathname) || "/";
   const isPublic = PUBLIC_PATHS.some((p) => localeStripped === p || localeStripped.startsWith(`${p}/`));
 
-  if (!req.auth && !isPublic) {
+  if (!req.auth?.user && !isPublic) {
     const segments = pathname.split("/");
     const locale = (routing.locales as readonly string[]).includes(segments[1] ?? "")
       ? segments[1]
@@ -73,7 +73,7 @@ export default auth((req) => {
     return Response.redirect(loginUrl);
   }
 
-  if (req.auth) {
+  if (req.auth?.user) {
     const restricted = ROLE_PROTECTED_PREFIXES.find(
       ({ prefix }) => localeStripped === prefix || localeStripped.startsWith(`${prefix}/`),
     );

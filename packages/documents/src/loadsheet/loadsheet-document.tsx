@@ -1,4 +1,4 @@
-import { Document, Page, View, Text, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Font, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { Watermark } from "../shared/chrome";
 import { AirlineLogo } from "../shared/logo";
 import type { DocumentDeckCell, DocumentDeckRow } from "../shared/types";
@@ -131,6 +131,33 @@ function At({
   return (
     <Text style={[base, { left: x, top: y }, width ? { width } : {}, align ? { textAlign: align } : {}]}>
       {children}
+    </Text>
+  );
+}
+
+/** Fixed form cells cannot grow with their content. Measure the actual
+ * Helvetica glyphs and shrink the value to one line, preserving every
+ * character instead of wrapping it over the cell border or truncating it. */
+function FittedValue({ value = "", x, y, width, height }: {
+  value?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}) {
+  const font = Font.getFont({ fontFamily: "Helvetica" }).data!;
+  const textWidth = font.layout(value).advanceWidth / font.unitsPerEm;
+  const contentWidth = width - 8;
+  const fontSize = textWidth > 0 ? Math.min(8, (contentWidth - 0.5) / textWidth) : 8;
+  return (
+    <Text
+      hyphenationCallback={(word) => [word]}
+      style={{
+        position: "absolute", left: x + 4, top: y + (height - fontSize) / 2,
+        width: contentWidth, fontSize, lineHeight: 1, textAlign: "center",
+      }}
+    >
+      {value}
     </Text>
   );
 }
@@ -379,15 +406,12 @@ function LoadsheetDocument({ input }: { input: LoadsheetInput }) {
               was produced. This is how the operator's own system fills the
               two boxes (07/10/2026): the approver signs the paper and is
               often not a user of this system at all. */}
-          <At x={BAND1_X[2]!} y={BAND1.top + 18} width={BAND1_X[3]! - BAND1_X[2]!} align="center">
-            {input.header.preparedBy}
-          </At>
-          <At x={BAND1_X[3]!} y={BAND1.top + 18} width={BAND1_X[4]! - BAND1_X[3]!} align="center">
-            {input.header.approvedBy}
-          </At>
-          <At x={BAND1_X[4]!} y={BAND1.top + 18} width={BAND1_X[5]! - BAND1_X[4]!} align="center">
-            {input.header.editionNo}
-          </At>
+          {[input.header.preparedBy, input.header.approvedBy, input.header.editionNo].map((value, i) => (
+            <FittedValue
+              key={i} value={value} x={BAND1_X[i + 2]!} y={BAND1.top + BAND1.labelH}
+              width={BAND1_X[i + 3]! - BAND1_X[i + 2]!} height={BAND1.height - BAND1.labelH}
+            />
+          ))}
 
           {/* ---------------- Header band 2 ---------------- */}
           <Box x={BAND2_X[0]!} y={BAND2.top} w={BAND2_X[7]! - BAND2_X[0]!} h={BAND2.height} />
@@ -424,9 +448,10 @@ function LoadsheetDocument({ input }: { input: LoadsheetInput }) {
                 <At x={x0} y={BAND2.top + 2} width={w} align="center" variant="label">
                   {label}
                 </At>
-                <At x={x0} y={BAND2.top + 13} width={w} align="center">
-                  {value}
-                </At>
+                <FittedValue
+                  value={value} x={x0} y={BAND2.top + BAND2.labelH}
+                  width={w} height={BAND2.height - BAND2.labelH}
+                />
               </View>
             );
           })}
@@ -707,5 +732,6 @@ function LoadsheetDocument({ input }: { input: LoadsheetInput }) {
  * wall-clock timestamp anywhere in the document), per CLAUDE.md's
  * "aynı girdi → byte-identical çıktı" requirement for safety documents. */
 export async function renderLoadsheetPdf(input: LoadsheetInput): Promise<Buffer> {
+  await Font.load({ fontFamily: "Helvetica" });
   return renderToBuffer(<LoadsheetDocument input={input} />);
 }

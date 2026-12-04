@@ -1,4 +1,5 @@
 import { db } from "@tua/db";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { UsersView } from "./users-view";
 
 /**
@@ -9,6 +10,7 @@ import { UsersView } from "./users-view";
 export const dynamic = "force-dynamic";
 
 export default async function UsersPage() {
+  await requireAdminPage();
   const [users, stations] = await Promise.all([
     db.user.findMany({
       orderBy: [{ active: "desc" }, { name: "asc" }],
