@@ -9,6 +9,7 @@ import { normalizeFlightNo } from "@/lib/flight-number";
 import { canEditSchedule, stationScopeOf } from "@/lib/station-scope";
 import { formatDateTimeInZone as formatDateTime } from "@/lib/format-date";
 import { zonedTimeToUtc } from "@/lib/timezone";
+import { withJsonInputLimits } from "@/lib/input-limits";
 
 const FLIGHT_STATUSES = ["RESERVED", "PLANNED", "LOADING", "FINALIZED", "DEPARTED", "ARRIVED", "CANCELLED"] as const;
 
@@ -25,7 +26,7 @@ const legSchema = z
     path: ["toStationId"],
   });
 
-const flightSchema = z.object({
+const flightSchema = withJsonInputLimits(z.object({
   // Stored the way the list searches for it: "T5 692", never "T5-692".
   flightNo: z.string().min(1, "requiredField").transform(normalizeFlightNo),
   date: z.string().min(1, "requiredField"),
@@ -33,7 +34,7 @@ const flightSchema = z.object({
   aircraftId: z.string().min(1, "requiredField"),
   status: z.enum(FLIGHT_STATUSES).optional(),
   legs: z.array(legSchema).min(1, "atLeastOneLeg"),
-});
+}), "validation");
 
 export type FlightFormInput = z.infer<typeof flightSchema>;
 

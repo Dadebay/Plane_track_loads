@@ -24,6 +24,7 @@ import {
   type Violation,
 } from "@/lib/load-plan-contract";
 import { canWorkDeparture, stationScopeOf } from "@/lib/station-scope";
+import { validationDetails } from "@/lib/input-limits";
 
 export type SaveLoadPlanInput = SaveLoadPlanPayload;
 
@@ -67,9 +68,9 @@ export async function saveLoadPlan(input: SaveLoadPlanInput): Promise<SaveLoadPl
     return {
       ok: false,
       error: "validation",
-      violations: parsed.error.issues.map((issue) => ({
+      violations: validationDetails(parsed.error).map((issue) => ({
         code: "calculationFailed" as const,
-        field: issue.path.join("."),
+        field: issue.field,
         message: issue.message,
       })),
     };

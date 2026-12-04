@@ -14,6 +14,7 @@
 
 import { Decimal } from "decimal.js";
 import { z } from "zod";
+import { withJsonInputLimits } from "./input-limits";
 import type { LoadPlanAhmData } from "./load-plan-calc";
 
 // ---------------------------------------------------------------------------
@@ -104,7 +105,7 @@ export const fuelSchema = z.object({
   allocations: z.array(tankAllocationSchema).default([]),
 });
 
-export const saveLoadPlanSchema = z.object({
+export const saveLoadPlanSchema = withJsonInputLimits(z.object({
   legId: z.string().min(1),
   items: z.array(loadItemSchema),
   fuel: fuelSchema,
@@ -113,7 +114,7 @@ export const saveLoadPlanSchema = z.object({
   cockpitCrew: z.number().int().min(1).max(4).nullable(),
   courierCrew: z.number().int().min(0).max(6).nullable(),
   finalize: z.boolean(),
-});
+}));
 
 export const offloadLoadItemSchema = z.object({
   loadItemId: z.string().min(1),

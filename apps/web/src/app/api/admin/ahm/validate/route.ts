@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { validateUploadFiles } from "../_shared";
+import { readUploadFormData } from "../_upload-body";
 
 /**
  * Faz 5 upload flow, step 1 — validates every uploaded JSON file against
@@ -17,8 +18,9 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const formData = await request.formData();
-  const { results, allOk } = await validateUploadFiles(formData);
+  const body = await readUploadFormData(request);
+  if (!body.ok) return NextResponse.json({ error: body.error, results: [], allOk: false }, { status: body.status });
+  const { results, allOk } = await validateUploadFiles(body.formData);
 
   return NextResponse.json({ results, allOk });
 }

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { auditedDb, db } from "@tua/db";
 import { REQUIRED_FILES, validateUploadFiles } from "../_shared";
+import { readUploadFormData } from "../_upload-body";
 
 /**
  * Faz 5 upload flow, step 2 — re-validates (never trust a client-supplied
@@ -26,7 +27,9 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const formData = await request.formData();
+  const body = await readUploadFormData(request);
+  if (!body.ok) return NextResponse.json({ error: body.error, results: [], allOk: false }, { status: body.status });
+  const { formData } = body;
 
   const aircraftType = String(formData.get("aircraftType") ?? "").trim();
   const editionRaw = String(formData.get("edition") ?? "");

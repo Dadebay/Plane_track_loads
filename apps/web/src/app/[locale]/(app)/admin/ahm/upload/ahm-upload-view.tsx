@@ -51,9 +51,15 @@ export function AhmUploadView() {
     if (!formRef.current) return;
     setBusy(true);
     setTopError(null);
+    setValidated(false);
+    setResults(null);
     try {
       const formData = new FormData(formRef.current);
       const res = await fetch(withBasePath("/api/admin/ahm/validate"), { method: "POST", body: formData });
+      if (!res.ok) {
+        setTopError(t("validationErrors"));
+        return;
+      }
       const body = (await res.json()) as { results: FileValidationResult[]; allOk: boolean };
       setResults(body.results);
       setValidated(body.allOk);

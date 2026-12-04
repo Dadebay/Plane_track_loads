@@ -19,7 +19,9 @@ import {
   UldTypesSchema,
   CrewIndexSchema,
 } from "@tua/ahm-data";
-import type { ZodType } from "zod";
+import { ZodError, type ZodType } from "zod";
+import { findJsonInputLimit, MAX_VALIDATION_DETAILS, validationDetails } from "@/lib/input-limits";
+import { MAX_AHM_FILE_BYTES } from "./_upload-body";
 
 export const REQUIRED_FILES = [
   { key: "aircraft", filename: "aircraft.json", schema: AircraftDataSchema },
@@ -81,6 +83,7 @@ export async function validateUploadFiles(
 ): Promise<{ results: FileValidationResult[]; allOk: boolean; parsedByKey: Map<string, unknown> }> {
   const results: FileValidationResult[] = [];
   const parsedByKey = new Map<string, unknown>();
+  let remainingDetails = MAX_VALIDATION_DETAILS;
 
   for (const spec of REQUIRED_FILES) {
     const file = formData.get(spec.key);
@@ -88,20 +91,36 @@ export async function validateUploadFiles(
       results.push({ key: spec.key, filename: spec.filename, ok: false, error: "missingFile" });
       continue;
     }
+    if (file.size > MAX_AHM_FILE_BYTES) {
+      results.push({ key: spec.key, filename: spec.filename, ok: false, error: "JSON file exceeds 1 MiB." });
+      continue;
+    }
     try {
       const text = await file.text();
       const json: unknown = JSON.parse(text);
+      const limitError = findJsonInputLimit(json);
+      if (limitError) {
+        results.push({ key: spec.key, filename: spec.filename, ok: false, error: limitError.message });
+        continue;
+      }
       const parsed = spec.schema.parse(json);
       parsedByKey.set(spec.key, parsed);
       results.push({ key: spec.key, filename: spec.filename, ok: true, summary: summarize(spec.key, parsed) });
     } catch (err) {
+      if (err instanceof ZodError) {
+        const details = validationDetails(err, remainingDetails);
+        remainingDetails -= details.length;
+        const message = details.map((d) => `${d.field || "JSON"}: ${d.message}`).join("\n");
+        results.push({ key: spec.key, filename: spec.filename, ok: false, error: message || "JSON schema validation failed." });
+        continue;
+      }
       const message =
         err instanceof SyntaxError
           ? `Invalid JSON: ${err.message}`
           : err instanceof Error
             ? err.message
             : String(err);
-      results.push({ key: spec.key, filename: spec.filename, ok: false, error: message });
+      results.push({ key: spec.key, filename: spec.filename, ok: false, error: message.slice(0, 300) });
     }
   }
 
