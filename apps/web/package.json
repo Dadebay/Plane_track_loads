@@ -19,7 +19,7 @@
     "@tua/compare": "workspace:*",
     "@tua/db": "workspace:*",
     "@tua/ui": "workspace:*",
-    "next": "15.1.3",
+    "next": "15.5.29",
     "@react-pdf/renderer": "^4.6.1",
     "decimal.js": "^10.4.3",
     "zustand": "^5.0.2",

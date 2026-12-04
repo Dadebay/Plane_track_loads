@@ -133,7 +133,7 @@ fi
 # the root. Both failures look like "the site is broken" with nothing in the
 # logs, so the prefix the bundle actually carries is printed and checked
 # against what was asked for.
-BUNDLE_BASE_PATH="$(sed -n 's/.*"basePath":"\([^"]*\)".*/\1/p' "$STAGE/apps/web/.next/routes-manifest.json" 2>/dev/null | head -1)"
+BUNDLE_BASE_PATH="$(sed -n 's/.*"basePath": *"\([^"]*\)".*/\1/p' "$STAGE/apps/web/.next/routes-manifest.json" 2>/dev/null | head -1)"
 echo "==> basePath in bundle: '${BUNDLE_BASE_PATH}'  (NEXT_PUBLIC_BASE_PATH='${NEXT_PUBLIC_BASE_PATH:-}')"
 if [ "${BUNDLE_BASE_PATH}" != "${NEXT_PUBLIC_BASE_PATH:-}" ]; then
   echo "FAIL: bundle basePath '${BUNDLE_BASE_PATH}' does not match NEXT_PUBLIC_BASE_PATH '${NEXT_PUBLIC_BASE_PATH:-}'." >&2
